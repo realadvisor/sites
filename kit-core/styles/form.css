@@ -67,7 +67,7 @@ textarea.control { height: auto; min-height: calc(var(--control-h) * 2.5); paddi
   box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: var(--control-h); padding: 0 calc(var(--control-px) + 6px); font: inherit; font-size: 1rem; font-weight: 600;
   border-radius: var(--control-radius); border: 1px solid var(--control-focus); cursor: pointer; white-space: nowrap;
-  background: var(--control-focus); color: #fff; text-decoration: none;
+  background: var(--control-focus); color: var(--on-accent, #fff); text-decoration: none;
 }
 .btn--secondary { background: transparent; color: var(--control-text); border-color: var(--control-border); }
 /* Secondary button on a photo (hero): readable on bright and dark areas. */

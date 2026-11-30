@@ -143,8 +143,11 @@ export default function sitesKit(opts = {}) {
     resolveId(id, importer) {
       if (id === SITE_ID || id === CLIENT_ID || id === CSS_ID) return resolved(id);
       if (id === BRIDGE_ID && command === 'serve') return resolved(id);
-      // From JS only: an @import inside a stylesheet stays plain CSS.
-      if (importer && !/\.(css|scss|sass|less)(\?|$)/.test(importer) && isKitCss(id.split('?')[0])) return KIT_CSS_ID;
+      // Build only: in react-router dev (Vite 8 Environment API), a null-byte virtual JS
+      // module under root.tsx is missed by critical.css's getModuleByUrl() crawler, dropping
+      // all 5 kit stylesheets. Keeping kit.css as a real CSS file in serve lets Vite process
+      // its @imports into critical.css; builds still expand it into per-part JS imports.
+      if (command === 'build' && importer && !/\.(css|scss|sass|less)(\?|$)/.test(importer) && isKitCss(id.split('?')[0])) return KIT_CSS_ID;
       return undefined;
     },
     async load(id) {

@@ -4,7 +4,8 @@ import { usePageLocale } from './Document';
 import { lang, t } from '@realadvisor/sites-kit-core/i18n';
 
 export function ListingsPager({ result, href, locale }: { result: SearchResult; href: (over: { page?: number }) => string; locale?: string }) {
-  const l = lang(locale ?? usePageLocale());
+  const pageLocale = usePageLocale();
+  const l = lang(locale ?? pageLocale);
   if (!(result.pages > 1 && result.total > 0)) return null;
   const pages = pageList(result.page, result.pages);
   return (

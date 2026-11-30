@@ -11,7 +11,12 @@
  * challenges.cloudflare.com: the enquiry form's Turnstile widget (script + iframe).
  */
 export const ALLOWED_HOSTS = {
-  img: ['https://img.realadvisor.ch', 'https://lh3.googleusercontent.com', 'https://tile.openstreetmap.org'],
+  img: [
+    'https://img.realadvisor.ch',
+    'https://images.unsplash.com',
+    'https://lh3.googleusercontent.com',
+    'https://tile.openstreetmap.org',
+  ],
   script: ['https://www.googletagmanager.com', 'https://challenges.cloudflare.com'],
   connect: ['https://www.google-analytics.com', 'https://region1.google-analytics.com'],
   /** @type {string[]} Turnstile only (maps are static images) */
