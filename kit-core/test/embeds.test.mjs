@@ -22,13 +22,18 @@ const problems = (html) => {
   return out;
 };
 
-test('isValuationFrame: that host only, https, any path or query', () => {
+test('isValuationFrame: the apex or one subdomain, https, any path or query', () => {
   assert.equal(isValuationFrame('https://valuation.realadvisor.ch/?language=fr'), true);
   assert.equal(isValuationFrame('https://valuation.realadvisor.ch'), true);
   assert.equal(isValuationFrame('https://valuation.realadvisor.ch/fr'), true);
+  assert.equal(isValuationFrame('https://example.valuation.realadvisor.ch/?language=fr'), true);
+  assert.equal(isValuationFrame('https://a.valuation.realadvisor.ch/'), true);
   assert.equal(isValuationFrame('http://valuation.realadvisor.ch/'), false);
+  assert.equal(isValuationFrame('http://example.valuation.realadvisor.ch/'), false);
   assert.equal(isValuationFrame('https://valuation.realadvisor.ch.evil.com/'), false);
   assert.equal(isValuationFrame('https://evil.example/?x=https://valuation.realadvisor.ch'), false);
+  assert.equal(isValuationFrame('https://a.b.valuation.realadvisor.ch/'), false);
+  assert.equal(isValuationFrame('https://notvaluation.realadvisor.ch/'), false);
 });
 
 test('isReviewsWidgetScript: the bundle path only', () => {
@@ -41,6 +46,8 @@ test('isReviewsWidgetScript: the bundle path only', () => {
 test('checkPage: allows the valuation iframe and refuses every other frame', () => {
   const ok = problems('<iframe src="https://valuation.realadvisor.ch/?language=fr" title="Estimer"></iframe>');
   assert.equal(ok.some((p) => p.startsWith('iframe:')), false, ok.join('\n'));
+  const sub = problems('<iframe src="https://example.valuation.realadvisor.ch/" title="Estimer"></iframe>');
+  assert.equal(sub.some((p) => p.startsWith('iframe:')), false, sub.join('\n'));
 
   const other = problems('<iframe src="https://www.youtube.com/embed/x"></iframe>');
   assert.ok(other.some((p) => p.startsWith('iframe:') && p.includes('no iframes')));

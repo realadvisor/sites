@@ -365,8 +365,9 @@ minutes for a new site.
 - Inline scripts or `on*=` attributes: browser code is one bundled script
   (your kit's `AGENTS.md`). No iframes, frames, embeds or objects, except
   the valuation funnel:
-  `<iframe src="https://valuation.realadvisor.ch/?language=fr" title="…">`.
-  That host only. Set `language` to the page's language (`fr`, `de`, `en`,
+  `<iframe src="https://valuation.realadvisor.ch/?language=fr" title="…">`
+  or `https://<name>.valuation.realadvisor.ch` (one label, such as
+  `example.valuation.realadvisor.ch`). Set `language` to the page's language (`fr`, `de`, `en`,
   `it`, `es`). Give it a `title`.
 - The reviews widget is the one script from another host, and it takes no
   nonce:

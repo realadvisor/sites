@@ -27,7 +27,8 @@
  *   has one (every development enquiry is filed on a unit)
  * - no third-party form services (Formspree, Typeform, HubSpot forms, ...)
  * - no iframes (nor frame, embed, object), except an iframe of
- *   https://valuation.realadvisor.ch (isValuationFrame)
+ *   https://valuation.realadvisor.ch or https://<name>.valuation.realadvisor.ch
+ *   (isValuationFrame; one label, same as the published frame-src)
  * - no `set:html` with data unless through sanitizeHtml / safeJsonLd (source scan)
  * - no 200 HTML page with an empty or cut body (a render error mid-stream)
  * - every same-origin script, stylesheet, preload and modulepreload of the
@@ -196,14 +197,18 @@ export function loadedUrls(tags) {
 /** The valuation funnel. The page sends no frame-ancestors, and it loads iframe-resizer for this. */
 export const VALUATION_FRAME_ORIGIN = 'https://valuation.realadvisor.ch';
 
+/** One subdomain label, the same host CSP `https://*.valuation.realadvisor.ch` matches. The apex is separate. */
+const VALUATION_SUBDOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.valuation\.realadvisor\.ch$/;
+
 /** The reviews widget bundle. Path prefix: the rest of cdn.realadvisor.com stays blocked. */
 export const REVIEWS_WIDGET_SCRIPT_PREFIX = 'https://cdn.realadvisor.com/reviews-widget-build/';
 
-/** https://valuation.realadvisor.ch and only that host, any path or query. */
+/** https://valuation.realadvisor.ch or https://<name>.valuation.realadvisor.ch, any path or query. */
 export function isValuationFrame(src) {
   try {
     const u = new URL(src);
-    return u.protocol === 'https:' && u.origin === VALUATION_FRAME_ORIGIN;
+    if (u.protocol !== 'https:' || u.port) return false;
+    return u.hostname === 'valuation.realadvisor.ch' || VALUATION_SUBDOMAIN.test(u.hostname);
   } catch {
     return false;
   }

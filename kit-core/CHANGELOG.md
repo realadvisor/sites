@@ -14,7 +14,8 @@ oldest first, and apply each Upgrade step in order.
 ## 0.5.5
 
 - A site may embed the valuation funnel as
-  `<iframe src="https://valuation.realadvisor.ch/?language=…">` and the
+  `<iframe src="https://valuation.realadvisor.ch/?language=…">` or
+  `https://<name>.valuation.realadvisor.ch` (one label) and the
   reviews widget
   (`https://cdn.realadvisor.com/reviews-widget-build/bundle.js` plus
   `<reviews-widget>`). No other iframe, frame, embed, object or CDN script.
