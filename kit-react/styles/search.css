@@ -117,6 +117,7 @@
   .rs-follow-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--rs-on); }
   .rs-follow-toggle span { overflow: hidden; text-overflow: ellipsis; }
   .rs-search-area { background: var(--rs-on); color: var(--rs-on-ink); font-weight: 600; }
+  .rs-search-area[hidden] { display: none; }
   .rs-follow:has(.rs-search-area:not([hidden])) .rs-follow-toggle { display: none; }
   .rs-empty-area { padding: 24px 0; }
   .rs-note { margin: 0 0 16px; color: var(--rs-muted); font-size: .9375rem; }

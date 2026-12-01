@@ -11,6 +11,21 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.4
+
+- kit-react: keep `import '@realadvisor/sites-kit-react/styles/kit.css'` as a
+  real CSS import during `react-router dev` (virtual module expansion runs in
+  `build` only), fixing Vite 8 / React Router dev preview dropping `form.css`,
+  `search.css`, `pager.css`, `map.css` and `consent.css`.
+- kit-core: add `https://images.unsplash.com` to `ALLOWED_HOSTS.img` (in parity
+  with deploy CSP) so Unsplash regional photo hotlinks pass dev CSP and
+  `check:deploy`.
+- kit-core: use `var(--on-accent, #fff)` for `.btn` ink so buttons on dark or
+  gold-accent themes keep accessible contrast.
+- kit-react: add explicit `[hidden] { display: none; }` rules to `consent.css`
+  and `search.css`, and call `usePageLocale()` unconditionally in
+  `ListingsPager`.
+
 ## 0.5.3
 
 - A published production site (`SITE_MODE=production`) keeps its data reads
