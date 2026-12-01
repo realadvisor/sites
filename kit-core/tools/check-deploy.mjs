@@ -26,7 +26,8 @@
  *   its lotId select is required, and a page with unit rows (?lot= links)
  *   has one (every development enquiry is filed on a unit)
  * - no third-party form services (Formspree, Typeform, HubSpot forms, ...)
- * - no iframes (nor frame, embed, object)
+ * - no iframes (nor frame, embed, object), except an iframe of
+ *   https://valuation.realadvisor.ch (isValuationFrame)
  * - no `set:html` with data unless through sanitizeHtml / safeJsonLd (source scan)
  * - no 200 HTML page with an empty or cut body (a render error mid-stream)
  * - every same-origin script, stylesheet, preload and modulepreload of the
@@ -192,6 +193,33 @@ export function loadedUrls(tags) {
   return out;
 }
 
+/** The valuation funnel. The page sends no frame-ancestors, and it loads iframe-resizer for this. */
+export const VALUATION_FRAME_ORIGIN = 'https://valuation.realadvisor.ch';
+
+/** The reviews widget bundle. Path prefix: the rest of cdn.realadvisor.com stays blocked. */
+export const REVIEWS_WIDGET_SCRIPT_PREFIX = 'https://cdn.realadvisor.com/reviews-widget-build/';
+
+/** https://valuation.realadvisor.ch and only that host, any path or query. */
+export function isValuationFrame(src) {
+  try {
+    const u = new URL(src);
+    return u.protocol === 'https:' && u.origin === VALUATION_FRAME_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+/** The reviews widget script, and nothing else on the CDN. */
+export function isReviewsWidgetScript(src) {
+  try {
+    const u = new URL(src);
+    const prefix = new URL(REVIEWS_WIDGET_SCRIPT_PREFIX);
+    return u.protocol === 'https:' && u.origin === prefix.origin && u.pathname.startsWith(prefix.pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** Hosts in fetch directives of a CSP (frame-ancestors is about who frames us). */
 const cspHosts = (csp) =>
   csp
@@ -223,6 +251,7 @@ export function checkPage({ path, headers, html, base, self, allowed }, fail) {
   if (handlers.length) fail('inline-handler', `inline event handler ${[...new Set(handlers)].slice(0, 3).join(', ')}: use addEventListener in a <script>`);
   for (const t of tags.filter((t) => ['iframe', 'frame', 'embed', 'object'].includes(t.name))) {
     const src = t.attrs.get('src') || t.attrs.get('data') || '(no src)';
+    if (t.name === 'iframe' && isValuationFrame(src)) continue;
     fail('iframe', /openstreetmap|google\.[a-z.]+\/maps|maps\.google/.test(src) ? `map <${t.name}> (${src.slice(0, 60)}): use ListingsMap, a static tile map or a link to the map` : `<${t.name}> ${src.slice(0, 60)}: no iframes or embeds on the site`);
   }
   for (const f of tags.filter((t) => t.name === 'form')) {
@@ -278,6 +307,7 @@ export function developmentEnquiryProblem(tags) {
 export function offHosts(urls, { base, self, allowed }) {
   const out = new Set();
   for (const raw of urls) {
+    if (isReviewsWidgetScript(raw.trim())) continue;
     if (!/^(https?:)?\/\//i.test(raw.trim())) continue;
     let u;
     try {

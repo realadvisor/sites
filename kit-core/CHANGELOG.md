@@ -11,6 +11,17 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.5
+
+- A site may embed the valuation funnel as
+  `<iframe src="https://valuation.realadvisor.ch/?language=…">` and the
+  reviews widget
+  (`https://cdn.realadvisor.com/reviews-widget-build/bundle.js` plus
+  `<reviews-widget>`). No other iframe, frame, embed, object or CDN script.
+  The published CSP allows the frame, that script path and the widget's
+  data host (`edge-api-prod.realadvisor.com`). Those hosts are not added to
+  the kit CSP: a React page's CSP must stay equal to the kit's.
+
 ## 0.5.4
 
 - kit-react: keep `import '@realadvisor/sites-kit-react/styles/kit.css'` as a

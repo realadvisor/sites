@@ -20,7 +20,8 @@
  *   cut 200 bodies, missing pages that do not answer 404/410 with a page;
  * - nonce: script-src has exactly one 'nonce-…' (>= 128 bits, base64) and
  *   otherwise equals the kit's CSP; a second request gets another nonce;
- *   every <script> (inline, src, JSON-LD) carries the response's nonce;
+ *   every <script> (inline, src, JSON-LD) carries the response's nonce,
+ *   except the reviews widget script (isReviewsWidgetScript);
  * - static files: build/client/_headers gives assets the kit's headers
  *   (no nonce) and an asset answers with them;
  * - the enquiry endpoint: an invalid POST is a 400 `invalid`, a valid one
@@ -41,6 +42,7 @@ import {
   checkAssets,
   checkPage,
   freePort,
+  isReviewsWidgetScript,
   legalLanguageProblems,
   loadedUrls,
   offHosts,
@@ -75,6 +77,8 @@ export function scriptsWithoutNonce(tags, nonce) {
   const out = [];
   for (const t of tags.filter((x) => x.name === 'script')) {
     if (t.attrs.get('nonce') === nonce && nonce) continue;
+    // The reviews widget script is on the deploy CSP by URL. It has no nonce.
+    if (isReviewsWidgetScript(t.attrs.get('src') ?? '')) continue;
     const type = (t.attrs.get('type') ?? '').toLowerCase();
     const what = t.attrs.get('src') ? `<script src="${t.attrs.get('src').slice(0, 60)}">` : JS_TYPES.has(type) ? `inline <script> (${(t.body ?? '').trim().slice(0, 40)}…)` : `<script type="${type}">`;
     out.push({ what, inline: !t.attrs.get('src') && JS_TYPES.has(type) && !!t.body?.trim() });

@@ -172,7 +172,8 @@ Every route is server-rendered HTML plus **one** bundled browser script,
 
 Never an inline `<script>`, `on*=` string attributes, `<script
 dangerouslySetInnerHTML>` or a script from another host: check:deploy
-fails every script without the response's nonce.
+fails every script without the response's nonce. The reviews widget
+script in the shared rules is the exception: it has no nonce.
 
 ## Languages
 
