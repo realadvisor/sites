@@ -20,7 +20,8 @@
  *   cut 200 bodies, missing pages that do not answer 404/410 with a page;
  * - nonce: script-src has exactly one 'nonce-…' (>= 128 bits, base64) and
  *   otherwise equals the kit's CSP; a second request gets another nonce;
- *   every <script> (inline, src, JSON-LD) carries the response's nonce;
+ *   every <script> (inline, src, JSON-LD) carries the response's nonce,
+ *   except the reviews widget script (isReviewsWidgetScript);
  * - static files: build/client/_headers gives assets the kit's headers
  *   (no nonce) and an asset answers with them;
  * - the enquiry endpoint: an invalid POST is a 400 `invalid`, a valid one
@@ -40,7 +41,9 @@ import {
   allowedHosts,
   checkAssets,
   checkPage,
+  cspMatchesKit,
   freePort,
+  isReviewsWidgetScript,
   legalLanguageProblems,
   loadedUrls,
   offHosts,
@@ -54,7 +57,7 @@ const JS_TYPES = new Set(['', 'module', 'text/javascript', 'application/javascri
 const LISTING_PATH = /^\/[^/]+\/[^/]+-[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const NONCE_SRC = /'nonce-([^']*)'/g;
 
-/** The nonce of a CSP header and the problems with it (one nonce, base64, >= 16 bytes, rest = kit CSP). */
+/** The nonce of a CSP header and the problems with it (one nonce, base64, >= 16 bytes, rest <= kit CSP). */
 export function nonceOf(csp, preview) {
   const problems = [];
   const script = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src ')) ?? '';
@@ -65,7 +68,7 @@ export function nonceOf(csp, preview) {
   if ([...csp.matchAll(NONCE_SRC)].length !== nonces.length) problems.push('a nonce outside script-src');
   if (/'strict-dynamic'|'unsafe-hashes'|'sha(256|384|512)-/.test(csp)) problems.push("CSP has a hash or 'strict-dynamic': only the kit's sources and one nonce are allowed");
   const without = csp.replace(/ 'nonce-[^']*'/g, '');
-  for (const mode of [preview, !preview]) if (without === kitCsp(mode)) return { nonce, problems };
+  for (const mode of [preview, !preview]) if (cspMatchesKit(without, kitCsp(mode))) return { nonce, problems };
   problems.push(`CSP (without its nonce) differs from the kit's: ${without}`);
   return { nonce, problems };
 }
@@ -75,6 +78,8 @@ export function scriptsWithoutNonce(tags, nonce) {
   const out = [];
   for (const t of tags.filter((x) => x.name === 'script')) {
     if (t.attrs.get('nonce') === nonce && nonce) continue;
+    // The reviews widget script is on the deploy CSP by URL. It has no nonce.
+    if (isReviewsWidgetScript(t.attrs.get('src') ?? '')) continue;
     const type = (t.attrs.get('type') ?? '').toLowerCase();
     const what = t.attrs.get('src') ? `<script src="${t.attrs.get('src').slice(0, 60)}">` : JS_TYPES.has(type) ? `inline <script> (${(t.body ?? '').trim().slice(0, 40)}…)` : `<script type="${type}">`;
     out.push({ what, inline: !t.attrs.get('src') && JS_TYPES.has(type) && !!t.body?.trim() });

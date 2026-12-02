@@ -363,10 +363,23 @@ minutes for a new site.
   `'unsafe-inline'` in script-src; keep the kit's plugin or integration in
   the build config.
 - Inline scripts or `on*=` attributes: browser code is one bundled script
-  (your kit's `AGENTS.md`). No iframes, frames, embeds or objects.
+  (your kit's `AGENTS.md`). No iframes, frames, embeds or objects, except
+  the valuation funnel:
+  `<iframe src="https://valuation.realadvisor.<tld>/?language=fr" title="…">`
+  or `https://<name>.valuation.realadvisor.<tld>` (one subdomain label, across
+  RealAdvisor markets `.ch`, `.fr`, `.es`, `.it`, `.de`, `.at`, `.pl`, `.pt`,
+  `.be`, `.nl`, `.cz`, e.g. `example.valuation.realadvisor.ch`). Set `language`
+  to the page's language (`fr`, `de`, `en`, `it`, `es`, …). Give it a `title`.
+- The reviews widget is the one script from another host, and it takes no
+  nonce:
+  `<script src="https://cdn.realadvisor.com/reviews-widget-build/bundle.js" async defer></script>`
+  then `<reviews-widget data-team-id="…" data-layout="carousel2" data-lang="de"></reviews-widget>`.
+  `data-team-id` is this site's team id from the data. `data-lang` is the
+  page's language. No other script from `cdn.realadvisor.com`.
 - Load anything from hosts outside the kit's `security` list: photos go
   through `RaImage` / `img()` (never an original photo URL in `src`), fonts
-  are self-hosted (`@fontsource/*`), no CDNs.
+  are self-hosted (`@fontsource/*`), no CDNs. The valuation iframe and the
+  reviews widget script above are the only exceptions. Do not add hosts.
 - Raw HTML from data other than the kit's sanitized way (section 3) and
   JSON-LD through the kit.
 - Copy the kit's data client, `env`, `legal`, the Worker or `EnquiryForm`

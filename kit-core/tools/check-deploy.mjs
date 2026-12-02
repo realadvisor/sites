@@ -26,7 +26,9 @@
  *   its lotId select is required, and a page with unit rows (?lot= links)
  *   has one (every development enquiry is filed on a unit)
  * - no third-party form services (Formspree, Typeform, HubSpot forms, ...)
- * - no iframes (nor frame, embed, object)
+ * - no iframes (nor frame, embed, object), except an iframe of
+ *   https://valuation.realadvisor.ch or https://<name>.valuation.realadvisor.ch
+ *   (isValuationFrame; one label, same as the published frame-src)
  * - no `set:html` with data unless through sanitizeHtml / safeJsonLd (source scan)
  * - no 200 HTML page with an empty or cut body (a render error mid-stream)
  * - every same-origin script, stylesheet, preload and modulepreload of the
@@ -52,7 +54,7 @@ import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ALLOWED_HOSTS } from '../lib/security.mjs';
+import { ALLOWED_HOSTS, VALUATION_TLDS } from '../lib/security.mjs';
 import { buildLeaks } from './secret-leaks.mjs';
 
 export const FORM_SERVICES = /formspree|typeform|jotform|tally\.so|hsforms|hubspot\.com\/.*forms|getform|basin\.|formsubmit|netlify-forms|web3forms|google\.com\/forms|forms\.gle|forms\.office\.com|wufoo|cognitoforms/i;
@@ -192,6 +194,78 @@ export function loadedUrls(tags) {
   return out;
 }
 
+/** The valuation funnel. The page sends no frame-ancestors, and it loads iframe-resizer for this. */
+export const VALUATION_FRAME_ORIGIN = 'https://valuation.realadvisor.ch';
+
+/** Apex or one subdomain label on any RealAdvisor market valuation host, matching `ALLOWED_HOSTS.frame`. */
+const VALUATION_HOST = new RegExp(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)?valuation\\.realadvisor\\.(?:${VALUATION_TLDS.join('|')})$`);
+
+/** The reviews widget bundle. Path prefix: the rest of cdn.realadvisor.com stays blocked. */
+export const REVIEWS_WIDGET_SCRIPT_PREFIX = 'https://cdn.realadvisor.com/reviews-widget-build/';
+
+/** https://valuation.realadvisor.<tld> or https://<name>.valuation.realadvisor.<tld>, any path or query. */
+export function isValuationFrame(src) {
+  try {
+    const u = new URL(src);
+    if (u.protocol !== 'https:' || u.port) return false;
+    return VALUATION_HOST.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** The reviews widget script, and nothing else on the CDN. */
+export function isReviewsWidgetScript(src) {
+  try {
+    const u = new URL(src);
+    const prefix = new URL(REVIEWS_WIDGET_SCRIPT_PREFIX);
+    return u.protocol === 'https:' && u.origin === prefix.origin && u.pathname.startsWith(prefix.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function parseCspDirectives(csp) {
+  const map = new Map();
+  for (const part of csp.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const [name, ...tokens] = trimmed.split(/\s+/);
+    if (!name || map.has(name)) return null;
+    map.set(name, tokens);
+  }
+  return map;
+}
+
+/**
+ * True when `siteCsp` equals or is a strict subset of `kitStr` (same directives,
+ * exact `frame-ancestors`, every other token present in `kitStr` or `'none'`).
+ * Lets sites pinned to earlier kit versions (e.g. 0.5.3 / 0.5.4) keep passing
+ * when the server gate widens `ALLOWED_HOSTS`, while rejecting any widened host,
+ * missing directive, duplicate directive, or altered `frame-ancestors`.
+ */
+export function cspMatchesKit(siteCsp, kitStr) {
+  if (siteCsp === kitStr) return true;
+  const site = parseCspDirectives(siteCsp);
+  const kit = parseCspDirectives(kitStr);
+  if (!site || !kit || site.size !== kit.size) return false;
+  for (const [name, kitTokens] of kit) {
+    const siteTokens = site.get(name);
+    if (!siteTokens || siteTokens.length === 0) return false;
+    if (name === 'frame-ancestors') {
+      if (siteTokens.join(' ') !== kitTokens.join(' ')) return false;
+      continue;
+    }
+    const allowed = new Set(kitTokens);
+    for (const token of siteTokens) {
+      if (allowed.has(token)) continue;
+      if (token === "'none'" && siteTokens.length === 1) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Hosts in fetch directives of a CSP (frame-ancestors is about who frames us). */
 const cspHosts = (csp) =>
   csp
@@ -206,6 +280,7 @@ export function checkPage({ path, headers, html, base, self, allowed }, fail) {
   if (!/frame-ancestors/.test(csp)) fail('security-headers', 'CSP header with frame-ancestors missing (keep sitesKit() in astro.config.mjs integrations)');
   if (/script-src[^;]*'unsafe-inline'/.test(csp)) fail('security-headers', "CSP script-src allows 'unsafe-inline' (keep the kit's security headers as shipped)");
   for (const [d, h] of cspHosts(csp)) {
+    if (allowed.has(h)) continue;
     let origin = h;
     try {
       origin = new URL(h.startsWith('//') ? `https:${h}` : /^https?:/.test(h) ? h : `https://${h}`).origin;
@@ -223,6 +298,7 @@ export function checkPage({ path, headers, html, base, self, allowed }, fail) {
   if (handlers.length) fail('inline-handler', `inline event handler ${[...new Set(handlers)].slice(0, 3).join(', ')}: use addEventListener in a <script>`);
   for (const t of tags.filter((t) => ['iframe', 'frame', 'embed', 'object'].includes(t.name))) {
     const src = t.attrs.get('src') || t.attrs.get('data') || '(no src)';
+    if (t.name === 'iframe' && isValuationFrame(src)) continue;
     fail('iframe', /openstreetmap|google\.[a-z.]+\/maps|maps\.google/.test(src) ? `map <${t.name}> (${src.slice(0, 60)}): use ListingsMap, a static tile map or a link to the map` : `<${t.name}> ${src.slice(0, 60)}: no iframes or embeds on the site`);
   }
   for (const f of tags.filter((t) => t.name === 'form')) {
@@ -278,6 +354,7 @@ export function developmentEnquiryProblem(tags) {
 export function offHosts(urls, { base, self, allowed }) {
   const out = new Set();
   for (const raw of urls) {
+    if (isReviewsWidgetScript(raw.trim())) continue;
     if (!/^(https?:)?\/\//i.test(raw.trim())) continue;
     let u;
     try {

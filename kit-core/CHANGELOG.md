@@ -11,6 +11,22 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.5
+
+- A site may embed the valuation funnel as
+  `<iframe src="https://valuation.realadvisor.<tld>/?language=…">` or
+  `https://<name>.valuation.realadvisor.<tld>` (one label across RealAdvisor
+  markets `.ch`, `.fr`, `.es`, `.it`, `.de`, `.at`, `.pl`, `.pt`, `.be`,
+  `.nl`, `.cz`) and the reviews widget
+  (`https://cdn.realadvisor.com/reviews-widget-build/bundle.js` plus
+  `<reviews-widget>`). No other iframe, frame, embed, object or CDN script.
+- Added the valuation hosts (`frame-src`), reviews widget path (`script-src`),
+  and widget data host (`connect-src https://edge-api-prod.realadvisor.com`)
+  to `ALLOWED_HOSTS` in `kit-core/lib/security.mjs` so dev/sandbox previews
+  match the published CSP 1:1. `kit-react`'s deploy gate accepts stricter
+  subsets of the kit CSP so existing sites on `0.5.3` / `0.5.4` keep passing
+  without rebuilding.
+
 ## 0.5.4
 
 - kit-react: keep `import '@realadvisor/sites-kit-react/styles/kit.css'` as a
