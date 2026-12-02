@@ -41,6 +41,7 @@ import {
   allowedHosts,
   checkAssets,
   checkPage,
+  cspMatchesKit,
   freePort,
   isReviewsWidgetScript,
   legalLanguageProblems,
@@ -56,7 +57,7 @@ const JS_TYPES = new Set(['', 'module', 'text/javascript', 'application/javascri
 const LISTING_PATH = /^\/[^/]+\/[^/]+-[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const NONCE_SRC = /'nonce-([^']*)'/g;
 
-/** The nonce of a CSP header and the problems with it (one nonce, base64, >= 16 bytes, rest = kit CSP). */
+/** The nonce of a CSP header and the problems with it (one nonce, base64, >= 16 bytes, rest <= kit CSP). */
 export function nonceOf(csp, preview) {
   const problems = [];
   const script = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src ')) ?? '';
@@ -67,7 +68,7 @@ export function nonceOf(csp, preview) {
   if ([...csp.matchAll(NONCE_SRC)].length !== nonces.length) problems.push('a nonce outside script-src');
   if (/'strict-dynamic'|'unsafe-hashes'|'sha(256|384|512)-/.test(csp)) problems.push("CSP has a hash or 'strict-dynamic': only the kit's sources and one nonce are allowed");
   const without = csp.replace(/ 'nonce-[^']*'/g, '');
-  for (const mode of [preview, !preview]) if (without === kitCsp(mode)) return { nonce, problems };
+  for (const mode of [preview, !preview]) if (cspMatchesKit(without, kitCsp(mode))) return { nonce, problems };
   problems.push(`CSP (without its nonce) differs from the kit's: ${without}`);
   return { nonce, problems };
 }

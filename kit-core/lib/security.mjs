@@ -10,6 +10,12 @@
  * by the server only, so its origin is in no browser directive.
  * challenges.cloudflare.com: the enquiry form's Turnstile widget (script + iframe).
  */
+/**
+ * RealAdvisor markets whose Valuation Studio funnel (`valuation.realadvisor.<tld>`
+ * and `<partner>.valuation.realadvisor.<tld>`) may be embedded in an iframe.
+ */
+export const VALUATION_TLDS = ['ch', 'fr', 'es', 'it', 'de', 'at', 'pl', 'pt', 'be', 'nl', 'cz'];
+
 export const ALLOWED_HOSTS = {
   img: [
     'https://img.realadvisor.ch',
@@ -17,10 +23,24 @@ export const ALLOWED_HOSTS = {
     'https://lh3.googleusercontent.com',
     'https://tile.openstreetmap.org',
   ],
-  script: ['https://www.googletagmanager.com', 'https://challenges.cloudflare.com'],
-  connect: ['https://www.google-analytics.com', 'https://region1.google-analytics.com'],
-  /** @type {string[]} Turnstile only (maps are static images) */
-  frame: ['https://challenges.cloudflare.com'],
+  script: [
+    'https://www.googletagmanager.com',
+    'https://challenges.cloudflare.com',
+    'https://cdn.realadvisor.com/reviews-widget-build/',
+  ],
+  connect: [
+    'https://www.google-analytics.com',
+    'https://region1.google-analytics.com',
+    'https://edge-api-prod.realadvisor.com',
+  ],
+  /** @type {string[]} Turnstile + RealAdvisor Valuation Studio funnel (maps are static images) */
+  frame: [
+    'https://challenges.cloudflare.com',
+    ...VALUATION_TLDS.flatMap((tld) => [
+      `https://valuation.realadvisor.${tld}`,
+      `https://*.valuation.realadvisor.${tld}`,
+    ]),
+  ],
 };
 
 /** CRM origins that may show a preview site in an iframe. */

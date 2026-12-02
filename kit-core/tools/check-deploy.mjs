@@ -54,7 +54,7 @@ import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ALLOWED_HOSTS } from '../lib/security.mjs';
+import { ALLOWED_HOSTS, VALUATION_TLDS } from '../lib/security.mjs';
 import { buildLeaks } from './secret-leaks.mjs';
 
 export const FORM_SERVICES = /formspree|typeform|jotform|tally\.so|hsforms|hubspot\.com\/.*forms|getform|basin\.|formsubmit|netlify-forms|web3forms|google\.com\/forms|forms\.gle|forms\.office\.com|wufoo|cognitoforms/i;
@@ -197,18 +197,18 @@ export function loadedUrls(tags) {
 /** The valuation funnel. The page sends no frame-ancestors, and it loads iframe-resizer for this. */
 export const VALUATION_FRAME_ORIGIN = 'https://valuation.realadvisor.ch';
 
-/** One subdomain label, the same host CSP `https://*.valuation.realadvisor.ch` matches. The apex is separate. */
-const VALUATION_SUBDOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.valuation\.realadvisor\.ch$/;
+/** Apex or one subdomain label on any RealAdvisor market valuation host, matching `ALLOWED_HOSTS.frame`. */
+const VALUATION_HOST = new RegExp(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)?valuation\\.realadvisor\\.(?:${VALUATION_TLDS.join('|')})$`);
 
 /** The reviews widget bundle. Path prefix: the rest of cdn.realadvisor.com stays blocked. */
 export const REVIEWS_WIDGET_SCRIPT_PREFIX = 'https://cdn.realadvisor.com/reviews-widget-build/';
 
-/** https://valuation.realadvisor.ch or https://<name>.valuation.realadvisor.ch, any path or query. */
+/** https://valuation.realadvisor.<tld> or https://<name>.valuation.realadvisor.<tld>, any path or query. */
 export function isValuationFrame(src) {
   try {
     const u = new URL(src);
     if (u.protocol !== 'https:' || u.port) return false;
-    return u.hostname === 'valuation.realadvisor.ch' || VALUATION_SUBDOMAIN.test(u.hostname);
+    return VALUATION_HOST.test(u.hostname);
   } catch {
     return false;
   }
@@ -225,6 +225,47 @@ export function isReviewsWidgetScript(src) {
   }
 }
 
+function parseCspDirectives(csp) {
+  const map = new Map();
+  for (const part of csp.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const [name, ...tokens] = trimmed.split(/\s+/);
+    if (!name || map.has(name)) return null;
+    map.set(name, tokens);
+  }
+  return map;
+}
+
+/**
+ * True when `siteCsp` equals or is a strict subset of `kitStr` (same directives,
+ * exact `frame-ancestors`, every other token present in `kitStr` or `'none'`).
+ * Lets sites pinned to earlier kit versions (e.g. 0.5.3 / 0.5.4) keep passing
+ * when the server gate widens `ALLOWED_HOSTS`, while rejecting any widened host,
+ * missing directive, duplicate directive, or altered `frame-ancestors`.
+ */
+export function cspMatchesKit(siteCsp, kitStr) {
+  if (siteCsp === kitStr) return true;
+  const site = parseCspDirectives(siteCsp);
+  const kit = parseCspDirectives(kitStr);
+  if (!site || !kit || site.size !== kit.size) return false;
+  for (const [name, kitTokens] of kit) {
+    const siteTokens = site.get(name);
+    if (!siteTokens || siteTokens.length === 0) return false;
+    if (name === 'frame-ancestors') {
+      if (siteTokens.join(' ') !== kitTokens.join(' ')) return false;
+      continue;
+    }
+    const allowed = new Set(kitTokens);
+    for (const token of siteTokens) {
+      if (allowed.has(token)) continue;
+      if (token === "'none'" && siteTokens.length === 1) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Hosts in fetch directives of a CSP (frame-ancestors is about who frames us). */
 const cspHosts = (csp) =>
   csp
@@ -239,6 +280,7 @@ export function checkPage({ path, headers, html, base, self, allowed }, fail) {
   if (!/frame-ancestors/.test(csp)) fail('security-headers', 'CSP header with frame-ancestors missing (keep sitesKit() in astro.config.mjs integrations)');
   if (/script-src[^;]*'unsafe-inline'/.test(csp)) fail('security-headers', "CSP script-src allows 'unsafe-inline' (keep the kit's security headers as shipped)");
   for (const [d, h] of cspHosts(csp)) {
+    if (allowed.has(h)) continue;
     let origin = h;
     try {
       origin = new URL(h.startsWith('//') ? `https:${h}` : /^https?:/.test(h) ? h : `https://${h}`).origin;

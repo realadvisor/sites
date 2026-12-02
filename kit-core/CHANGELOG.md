@@ -14,14 +14,18 @@ oldest first, and apply each Upgrade step in order.
 ## 0.5.5
 
 - A site may embed the valuation funnel as
-  `<iframe src="https://valuation.realadvisor.ch/?language=…">` or
-  `https://<name>.valuation.realadvisor.ch` (one label) and the
-  reviews widget
+  `<iframe src="https://valuation.realadvisor.<tld>/?language=…">` or
+  `https://<name>.valuation.realadvisor.<tld>` (one label across RealAdvisor
+  markets `.ch`, `.fr`, `.es`, `.it`, `.de`, `.at`, `.pl`, `.pt`, `.be`,
+  `.nl`, `.cz`) and the reviews widget
   (`https://cdn.realadvisor.com/reviews-widget-build/bundle.js` plus
   `<reviews-widget>`). No other iframe, frame, embed, object or CDN script.
-  The published CSP allows the frame, that script path and the widget's
-  data host (`edge-api-prod.realadvisor.com`). Those hosts are not added to
-  the kit CSP: a React page's CSP must stay equal to the kit's.
+- Added the valuation hosts (`frame-src`), reviews widget path (`script-src`),
+  and widget data host (`connect-src https://edge-api-prod.realadvisor.com`)
+  to `ALLOWED_HOSTS` in `kit-core/lib/security.mjs` so dev/sandbox previews
+  match the published CSP 1:1. `kit-react`'s deploy gate accepts stricter
+  subsets of the kit CSP so existing sites on `0.5.3` / `0.5.4` keep passing
+  without rebuilding.
 
 ## 0.5.4
 
