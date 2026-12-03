@@ -111,6 +111,18 @@ test('cspMatchesKit: accepts current and stricter legacy kit CSPs, rejects any w
   assert.equal(cspMatchesKit(v054, latest), true);
   assert.equal(cspMatchesKit(v053, latest), true);
 
+  // 0.5.4 plus the Positron host on img and connect (the embed map overlay).
+  const positron = v054
+    .replace(
+      'https://tile.openstreetmap.org',
+      'https://tile.openstreetmap.org https://tiles.openfreemap.org',
+    )
+    .replace(
+      'https://region1.google-analytics.com',
+      'https://region1.google-analytics.com https://tiles.openfreemap.org',
+    );
+  assert.equal(cspMatchesKit(positron, latest), true);
+
   // Widened host, unsafe-inline, dropped directive, bare CDN host, duplicate directive, or altered frame-ancestors fail.
   assert.equal(cspMatchesKit(latest.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"), latest), false);
   assert.equal(cspMatchesKit(latest.replace('https://cdn.realadvisor.com/reviews-widget-build/', 'https://cdn.realadvisor.com'), latest), false);
