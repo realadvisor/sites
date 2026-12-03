@@ -11,6 +11,13 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.6
+
+- kit-core: `https://tiles.openfreemap.org` on `img-src` and `connect-src`.
+  That host serves the Positron map (style, vector tiles, sprites, glyphs
+  and the shaded relief). No other map host. Sites already on 0.5.4 keep
+  passing the deploy gate; a page that loads this host needs 0.5.6.
+
 ## 0.5.5
 
 - A site may embed the valuation funnel as

@@ -9,6 +9,8 @@
  * from img.realadvisor.ch; the data API (SITES_API_URL, rest-api) is called
  * by the server only, so its origin is in no browser directive.
  * challenges.cloudflare.com: the enquiry form's Turnstile widget (script + iframe).
+ * tiles.openfreemap.org: the Positron map (style, vector tiles, sprites,
+ * glyphs and the shaded relief). One host, on img-src and connect-src.
  */
 /**
  * RealAdvisor markets whose Valuation Studio funnel (`valuation.realadvisor.<tld>`
@@ -22,6 +24,7 @@ export const ALLOWED_HOSTS = {
     'https://images.unsplash.com',
     'https://lh3.googleusercontent.com',
     'https://tile.openstreetmap.org',
+    'https://tiles.openfreemap.org',
   ],
   script: [
     'https://www.googletagmanager.com',
@@ -32,6 +35,7 @@ export const ALLOWED_HOSTS = {
     'https://www.google-analytics.com',
     'https://region1.google-analytics.com',
     'https://edge-api-prod.realadvisor.com',
+    'https://tiles.openfreemap.org',
   ],
   /** @type {string[]} Turnstile + RealAdvisor Valuation Studio funnel (maps are static images) */
   frame: [
