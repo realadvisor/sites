@@ -94,6 +94,7 @@ image                   img() / srcset(): resized photo URLs (for og:image, logo
 search                  parseSearch, searchHref: the state behind the listings search.
 seo                     canonicalUrl, safeJsonLd, agencyJsonLd, listingJsonLd, listingTitle, listingRef.
 developments            Unit labels, prices, status, options and URLs for development pages (section 9).
+stacking-plan           buildStackingPlan: floor-by-floor proportional unit model (wings, floors, weights, fail-closed prices).
 security                Allowed hosts and security headers. There is no way to add hosts.
 ```
 
@@ -317,8 +318,11 @@ that development; the agency markets it.
   `unitLabel`, `unitPrice` (sold and reserved units never show a price),
   `unitStatusLabel`, `unitOptions` (for EnquiryForm), `unitEnquiryUrl`,
   `formatRooms`, `formatFloor`, `developmentStatus`, `priceFrom`,
-  `unitListingUrl`. Write the gallery, unit table and other components
-  yourself.
+  `unitListingUrl`. On React Router sites, use `<DevelopmentStackingPlan />`
+  (`@realadvisor/sites-kit-react/components/DevelopmentStackingPlan`) for
+  the interactive floor-by-floor unit selector, synchronized Plan/Table
+  toggle, live Unit Dossier and form preselection (themed via kit CSS
+  tokens); write the gallery and other page sections yourself.
 - Units have no lot numbers: identify a unit by rooms, floor and surface.
   Facts the CRM lacks (architect, milestones, places nearby) come only from
   the user's message; a section without data is left out, never shown

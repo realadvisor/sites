@@ -18,4 +18,5 @@ export function kit() {
   if (has('[data-combobox]')) void import('@realadvisor/sites-kit-core/client/combobox');
   if (has('[data-rs-root]')) void import('@realadvisor/sites-kit-core/client/listings-search');
   else if (has('[data-ra-map]')) void import('@realadvisor/sites-kit-core/client/listings-map');
+  if (has('[data-ra-stacking]')) void import('@realadvisor/sites-kit-core/client/stacking-plan');
 }

@@ -37,6 +37,7 @@ import { sites, agency } from '../lib/data.server';                         // d
 import { RaImage } from '@realadvisor/sites-kit-react/components/RaImage';
 import { EnquiryForm } from '@realadvisor/sites-kit-react/components/EnquiryForm';
 import { ListingsSearch } from '@realadvisor/sites-kit-react/components/ListingsSearch';
+import { DevelopmentStackingPlan } from '@realadvisor/sites-kit-react/components/DevelopmentStackingPlan';
 import { LegalContent } from '@realadvisor/sites-kit-react/components/LegalContent';
 import { SafeHtml, sanitized } from '@realadvisor/sites-kit-react/components/SafeHtml';
 import { Seo, JsonLd, useKit, usePageLocale, useGone } from '@realadvisor/sites-kit-react/components/Document';

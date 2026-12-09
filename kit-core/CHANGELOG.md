@@ -11,6 +11,23 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.6
+
+- kit-core: add `@realadvisor/sites-kit-core/stacking-plan`
+  (`buildStackingPlan`) and its zero-dependency progressive enhancer
+  `@realadvisor/sites-kit-core/client/stacking-plan` (`initStackingPlan`),
+  grouping development units by wing and top-down floor with proportional
+  living-surface weights and fail-closed price suppression on `reserved`,
+  `sold` and `price_on_request` units.
+- kit-react: add `<DevelopmentStackingPlan />`
+  (`@realadvisor/sites-kit-react/components/DevelopmentStackingPlan`) and
+  `stacking-plan.css` (included automatically by `kit.css` / `kit()` only
+  when `[data-ra-stacking]` is on the page): interactive floor-by-floor unit
+  selector, status filters, wing tabs, live Unit Dossier panel, `Plan`/`Table`
+  view switch and `EnquiryForm` lot preselection, themed via kit CSS tokens.
+- template: render `<DevelopmentStackingPlan />` on
+  `app/routes/development.tsx` whenever a development has units.
+
 ## 0.5.5
 
 - A site may embed the valuation funnel as
