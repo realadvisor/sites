@@ -5,16 +5,16 @@
  * location, agent and an enquiry form. Unknown slug: 404.
  */
 import type { Route } from './+types/development';
+import { DevelopmentStackingPlan } from '@realadvisor/sites-kit-react/components/DevelopmentStackingPlan';
 import { EnquiryForm } from '@realadvisor/sites-kit-react/components/EnquiryForm';
 import { RaImage } from '@realadvisor/sites-kit-react/components/RaImage';
 import { SafeHtml, sanitized } from '@realadvisor/sites-kit-react/components/SafeHtml';
 import { notFound } from '@realadvisor/sites-kit-react/server/seo';
 import { img } from '@realadvisor/sites-kit-core/image';
 import { LOCALE, formatSurface } from '@realadvisor/sites-kit-core/format';
-import { count, featureLabel, t } from '@realadvisor/sites-kit-core/i18n';
+import { count, t } from '@realadvisor/sites-kit-core/i18n';
 import {
-  DEVELOPMENTS_PATH, developmentStatus, formatFloor, formatRooms, priceFrom, sortUnits, unitEnquiryUrl, unitLabel, unitListingUrl, unitOptions, unitPrice,
-  unitStatusLabel,
+  DEVELOPMENTS_PATH, developmentStatus, formatRooms, priceFrom, sortUnits, unitLabel, unitOptions,
 } from '@realadvisor/sites-kit-core/developments';
 import { Layout } from '../components/Layout';
 import { agency, sites } from '../lib/data.server';
@@ -72,25 +72,7 @@ export default function Page({ loaderData: { dev, name, lot } }: Route.Component
       {units.length > 0 && (
         <section id="lots">
           <h2>{t('units')}</h2>
-          <table>
-            <thead><tr><th>{t('unit')}</th><th>{t('floor')}</th><th>{t('livingArea')}</th><th>{t('price')}</th><th>{t('status')}</th></tr></thead>
-            <tbody>
-              {units.map((u) => {
-                const href = unitListingUrl(u);
-                return (
-                  <tr key={u.id} data-status={u.status}>
-                    <td>{href ? <a href={href}>{formatRooms(u.rooms) || t('unit')}</a> : formatRooms(u.rooms) || t('unit')}
-                      {u.features?.length ? <small>{` · ${u.features.map((f) => featureLabel(f)).join(', ')}`}</small> : null}</td>
-                    <td>{formatFloor(u)}</td>
-                    <td>{formatSurface(u.living_surface)}</td>
-                    <td>{u.status === 'available' ? unitPrice(u) : '–'}</td>
-                    <td>{unitStatusLabel(u)}{href && u.status === 'available' ? <> · <a href={href}>{t('seeListing')}</a></> : null}
-                      {u.status !== 'sold' && <> · <a href={unitEnquiryUrl(dev, u)} rel="nofollow">{t('askUnit')}</a></>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DevelopmentStackingPlan development={dev} units={units} selectedUnit={chosen?.id} />
         </section>
       )}
 

@@ -6,6 +6,7 @@ export { ConsentBanner } from './ConsentBanner';
 export { ListingsSearch, type ListingsSearchProps } from './ListingsSearch';
 export { ListingsMap } from './ListingsMap';
 export { ListingsPager } from './ListingsPager';
+export { DevelopmentStackingPlan, type DevelopmentStackingPlanProps } from './DevelopmentStackingPlan';
 export { Island } from './Island';
 export { LanguageSwitch } from './LanguageSwitch';
 export { Input } from './form/Input';
