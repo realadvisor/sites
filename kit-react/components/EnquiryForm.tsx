@@ -12,6 +12,7 @@
 import { useLocation } from 'react-router';
 import { FIXTURE_TURNSTILE_SITE_KEY } from '@realadvisor/sites-sdk';
 import { t as tr, lang, localeOfPath, privacyPath, type StringKey } from '@realadvisor/sites-kit-core/i18n';
+import { describeEnquiryControl, type EnquiryField } from '@realadvisor/sites-kit-core/enquiry-fields';
 import { useKit } from './Document';
 import { Input } from './form/Input';
 import { Button } from './form/Button';
@@ -30,6 +31,13 @@ export type EnquiryFormProps = {
   selectedUnit?: string;
   contactReason?: 'buy' | 'sell' | 'valuation' | 'other';
   message?: string;
+  /**
+   * Crawled controls, in order. Headings post as hidden `section` inputs;
+   * email, phone and a message textarea keep those wire names; every other
+   * control posts as `field.<label>`. Omitted: the name, email, phone and
+   * message controls below.
+   */
+  fields?: EnquiryField[];
   submitLabel?: string;
   locale?: string;
   className?: string;
@@ -72,27 +80,92 @@ export function EnquiryForm(props: EnquiryFormProps) {
         <input type="hidden" name="idempotencyKey" defaultValue={crypto.randomUUID()} data-idempotency="" />
         <input type="hidden" name="redirect" defaultValue={`#${id}`} data-redirect="" />
         <div className="enquiry-grid">
-          <div>
-            <Input id={f('name')} label={`${t('name')} *`} name="name" required maxLength={100} autoComplete="name" aria-describedby={f('name-err')} />
-            <p className="field-error" id={f('name-err')} hidden></p>
-          </div>
-          <div>
-            <Input id={f('email')} label={`${t('email')} *`} name="email" type="email" required maxLength={200} autoComplete="email" aria-describedby={f('email-err')} />
-            <p className="field-error" id={f('email-err')} hidden></p>
-          </div>
-          <div>
-            <Input id={f('phone')} label={`${t('phone')} ${t('optional')}`} name="phone" type="tel" maxLength={40} autoComplete="tel" />
-          </div>
           {unitSelect && (
             <div className="enquiry-full">
               <Select id={f('lot')} label={`${t('unitOfInterest')} *`} name="lotId" options={units!} value={selectedUnit} placeholder={t('chooseUnit')} required aria-describedby={f('lot-err')} />
               <p className="field-error" id={f('lot-err')} hidden></p>
             </div>
           )}
-          <div className="enquiry-full">
-            <Input id={f('message')} label={`${t('message')} *`} name="message" multiline required maxLength={5000} value={message} aria-describedby={f('message-err')} />
-            <p className="field-error" id={f('message-err')} hidden></p>
-          </div>
+          {props.fields ? (
+            props.fields.map((field, i) => {
+              const fid = `${id}-f${i}`;
+              if (field.kind === 'heading') {
+                return (
+                  <div className="enquiry-full" key={fid}>
+                    <input type="hidden" name="section" value={field.label} />
+                    <h2 className="enquiry-heading">{field.label}</h2>
+                  </div>
+                );
+              }
+              const control = describeEnquiryControl(field);
+              const label = `${field.label}${field.required ? ' *' : ''}`;
+              const errId = field.required || control.inputType === 'email' ? `${fid}-err` : undefined;
+              return (
+                <div className={control.wide ? 'enquiry-full' : undefined} key={fid}>
+                  {control.choice ? (
+                    <fieldset className="enquiry-choices">
+                      <legend className="field-label">{label}</legend>
+                      {control.options.map((option, j) => (
+                        <label className="enquiry-choice" key={`${fid}-${j}`}>
+                          <input
+                            type={control.inputType}
+                            name={control.name}
+                            value={option}
+                            id={j === 0 ? fid : `${fid}-${j}`}
+                            required={field.required && (control.inputType === 'radio' || j === 0)}
+                            aria-describedby={j === 0 ? errId : undefined}
+                          />
+                          {option}
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : control.inputType === 'select' ? (
+                    <Select
+                      id={fid}
+                      label={label}
+                      name={control.name}
+                      options={control.options.map((option) => ({ value: option, label: option }))}
+                      placeholder=""
+                      required={field.required}
+                      aria-describedby={errId}
+                    />
+                  ) : (
+                    <Input
+                      id={fid}
+                      label={label}
+                      name={control.name}
+                      type={control.inputType}
+                      multiline={control.inputType === 'textarea'}
+                      required={field.required}
+                      maxLength={control.maxLength}
+                      autoComplete={control.autoComplete}
+                      value={control.name === 'message' ? message : undefined}
+                      aria-describedby={errId}
+                    />
+                  )}
+                  {errId && <p className="field-error" id={errId} hidden></p>}
+                </div>
+              );
+            })
+          ) : (
+            <>
+              <div>
+                <Input id={f('name')} label={`${t('name')} *`} name="name" required maxLength={100} autoComplete="name" aria-describedby={f('name-err')} />
+                <p className="field-error" id={f('name-err')} hidden></p>
+              </div>
+              <div>
+                <Input id={f('email')} label={`${t('email')} *`} name="email" type="email" required maxLength={200} autoComplete="email" aria-describedby={f('email-err')} />
+                <p className="field-error" id={f('email-err')} hidden></p>
+              </div>
+              <div>
+                <Input id={f('phone')} label={`${t('phone')} ${t('optional')}`} name="phone" type="tel" maxLength={40} autoComplete="tel" />
+              </div>
+              <div className="enquiry-full">
+                <Input id={f('message')} label={`${t('message')} *`} name="message" multiline required maxLength={5000} value={message} aria-describedby={f('message-err')} />
+                <p className="field-error" id={f('message-err')} hidden></p>
+              </div>
+            </>
+          )}
         </div>
         {siteKey && (
           <div className="enquiry-turnstile" data-turnstile={siteKey === FIXTURE_TURNSTILE_SITE_KEY ? 'fixture' : 'live'} data-sitekey={siteKey} data-lang={lang(locale)}></div>
