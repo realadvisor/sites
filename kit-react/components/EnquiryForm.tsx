@@ -103,7 +103,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
               return (
                 <div className={control.wide ? 'enquiry-full' : undefined} key={fid}>
                   {control.choice ? (
-                    <fieldset className="enquiry-choices">
+                    <fieldset className="enquiry-choices" data-required={field.required ? '' : undefined}>
                       <legend className="field-label">{label}</legend>
                       {control.options.map((option, j) => (
                         <label className="enquiry-choice" key={`${fid}-${j}`}>
@@ -112,7 +112,7 @@ export function EnquiryForm(props: EnquiryFormProps) {
                             name={control.name}
                             value={option}
                             id={j === 0 ? fid : `${fid}-${j}`}
-                            required={field.required && (control.inputType === 'radio' || j === 0)}
+                            required={field.required && control.inputType === 'radio'}
                             aria-describedby={j === 0 ? errId : undefined}
                           />
                           {option}

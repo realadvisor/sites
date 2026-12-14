@@ -144,7 +144,7 @@ const siteKey = siteMode() === 'preview' ? null : await turnstileSiteKey();
       ) : (
         <div class:list={[row.wide && 'enquiry-full']}>
           {row.choice ? (
-            <fieldset class="enquiry-choices">
+            <fieldset class="enquiry-choices" data-required={row.required ? '' : undefined}>
               <legend class="field-label">{row.label}</legend>
               {row.options.map((option, j) => (
                 <label class="enquiry-choice">
@@ -153,7 +153,7 @@ const siteKey = siteMode() === 'preview' ? null : await turnstileSiteKey();
                     name={row.name}
                     value={option}
                     id={j === 0 ? row.fid : `${row.fid}-${j}`}
-                    required={row.required && (row.inputType === 'radio' || j === 0)}
+                    required={row.required && row.inputType === 'radio'}
                     aria-describedby={j === 0 ? row.errId : undefined}
                   />
                   {option}

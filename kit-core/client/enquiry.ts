@@ -92,12 +92,37 @@ const show = (form: HTMLFormElement, kind: 'sent' | 'preview' | 'error', text = 
   status.focus();
 };
 
+const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const isChoice = (el: EventTarget | null): el is HTMLInputElement =>
+  el instanceof HTMLInputElement && (el.type === 'radio' || el.type === 'checkbox');
+// "Please choose a unit" is the development lot select. Every other select uses the generic required copy.
+const missingCopy = (el: Field) => (el instanceof HTMLSelectElement && el.name === 'lotId' ? 'unit' : 'required');
+
+// A radio's .value is its value attribute, set even when unchecked, and `required` on one
+// checkbox forces that option specifically. A required group (fieldset[data-required], or any
+// required radio) passes when one of its inputs is checked.
+const checkGroup = (form: HTMLFormElement, group: HTMLFieldSetElement) => {
+  const inputs = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"], input[type="checkbox"]')];
+  const anchor = inputs.find((input) => input.id) ?? inputs[0];
+  const err = anchor?.id ? form.querySelector<HTMLElement>(`#${CSS.escape(anchor.id)}-err`) : null;
+  if (!err) return true;
+  const required = group.hasAttribute('data-required') || inputs.some((input) => input.required);
+  const problem = required && !inputs.some((input) => input.checked) ? msg(form, 'required') : '';
+  for (const input of inputs) input.setAttribute('aria-invalid', String(!!problem));
+  err.textContent = problem;
+  err.hidden = !problem;
+  return !problem;
+};
+
 const check = (form: HTMLFormElement, el: Field) => {
+  if (isChoice(el)) {
+    const group = el.closest('fieldset');
+    if (group) return checkGroup(form, group);
+  }
   const err = el.id ? form.querySelector<HTMLElement>(`#${CSS.escape(el.id)}-err`) : null;
   if (!err) return true;
   const v = el.value.trim();
-  const problem =
-    el.required && !v ? msg(form, el instanceof HTMLSelectElement ? 'unit' : 'required') : el.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? msg(form, 'email') : '';
+  const problem = el.required && !v ? msg(form, missingCopy(el)) : el.type === 'email' && v && !emailOk(v) ? msg(form, 'email') : '';
   el.setAttribute('aria-invalid', String(!!problem));
   err.textContent = problem;
   err.hidden = !problem;
@@ -135,7 +160,7 @@ document.addEventListener('focusout', (e) => {
 });
 document.addEventListener('change', (e) => {
   const form = formOf(e.target);
-  if (form && e.target instanceof HTMLSelectElement) check(form, e.target);
+  if (form && (e.target instanceof HTMLSelectElement || isChoice(e.target))) check(form, e.target);
 });
 
 document.addEventListener('submit', async (e) => {
@@ -143,9 +168,17 @@ document.addEventListener('submit', async (e) => {
   if (!form || form !== e.target) return;
   e.preventDefault();
   if (form.dataset.sending !== undefined) return; // double click / Enter while sending
-  const fields = [...form.querySelectorAll<Field>('input[required], textarea[required], select[required]')];
+  const groups = new Set<HTMLFieldSetElement>();
+  for (const group of form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-required]')) groups.add(group);
+  for (const el of form.querySelectorAll<HTMLInputElement>('input[required]')) {
+    if (!isChoice(el)) continue;
+    const group = el.closest('fieldset');
+    if (group) groups.add(group);
+  }
+  const badGroups = [...groups].filter((group) => !checkGroup(form, group));
+  const fields = [...form.querySelectorAll<Field>('input[required], textarea[required], select[required]')].filter((el) => !isChoice(el));
   const bad = fields.filter((el) => !check(form, el));
-  if (bad.length) return bad[0]!.focus();
+  if (badGroups.length || bad.length) return (badGroups[0]?.querySelector<HTMLInputElement>('input') ?? bad[0])?.focus();
   const box = form.querySelector<HTMLElement>('[data-turnstile]');
   const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
   const label = button.textContent ?? '';
@@ -167,8 +200,7 @@ document.addEventListener('submit', async (e) => {
       const err = el?.id ? form.querySelector<HTMLElement>(`#${CSS.escape(el.id)}-err`) : null;
       if (el && err) {
         el.setAttribute('aria-invalid', 'true');
-        err.textContent =
-          code === 'invalid' && el.type === 'email' ? msg(form, 'email') : el instanceof HTMLSelectElement ? msg(form, 'unit') : msg(form, 'required');
+        err.textContent = code === 'invalid' && el.type === 'email' ? msg(form, 'email') : msg(form, missingCopy(el));
         err.hidden = false;
       }
     }
