@@ -11,6 +11,21 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.7
+
+- kit-core: add `@realadvisor/sites-kit-core/enquiry-fields`
+  (`describeEnquiryControl`, `foldEnquiryEntries`, `enquiryWireName`,
+  `enquiryAutocomplete`) so `enquiryAction` folds posted `section` headings and
+  `field.<label>` answers into the CRM `message` (and composes `name` from
+  given/family name inputs when no bare `name` control is rendered). Plain JSON
+  `{ name, email, message }` posts are unchanged.
+- kit-core (`client/enquiry`): validate required radio/checkbox choice groups
+  as a group (`fieldset[data-required]`, passes when any option is checked) and
+  restrict the development unit error copy (`unitRequired`) to `select[name="lotId"]`.
+- kit-react, kit-astro: add optional `fields?: EnquiryField[]` prop on
+  `<EnquiryForm />` to render crawled form controls and section headings in
+  order instead of prefilling the message textarea.
+
 ## 0.5.6
 
 - kit-core: add `@realadvisor/sites-kit-core/stacking-plan`

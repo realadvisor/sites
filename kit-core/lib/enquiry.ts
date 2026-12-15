@@ -9,7 +9,9 @@
  *
  * React Router: `enquiryAction(request, sites)` (sites-kit-react/server/enquiry).
  *
- * Form data or JSON with name, email, message (required), phone,
+ * Form data or JSON with name, email, message (required), phone.
+ * A crawled form also posts `section` (a heading) and `field.<label>`.
+ * Those are folded into name and message before the checks below, then dropped.
  * listingId, agentId, developmentId, lotId, contactReason, locale,
  * idempotencyKey, turnstileToken (or cf-turnstile-response), pageUrl, redirect.
  *
@@ -29,6 +31,7 @@ import { siteMode } from './env';
 import { lang, t } from './i18n';
 import { LOCALE } from './format';
 import { logSiteError } from './site-error';
+import { foldEnquiryEntries } from './enquiry-fields';
 
 /** What the endpoint reads: the site's client (`ra`, or the React kit's `sites`). */
 export type EnquiryClient = Pick<SitesClient, 'development'> & { live(): SitesClient | null };
@@ -51,15 +54,16 @@ const WIRE: Record<string, string> = {
 };
 const FROM_WIRE = Object.fromEntries(Object.entries(WIRE).map(([k, v]) => [v, k]));
 
-async function readBody(request: Request): Promise<Record<string, string>> {
+/** Posted pairs in order. FormData keeps duplicate `section` and `field.*` keys; a record would not. */
+async function readEntries(request: Request): Promise<[string, string][]> {
   const type = request.headers.get('content-type') ?? '';
   if (type.includes('application/json')) {
     const json = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(json).filter((e): e is [string, string] => typeof e[1] === 'string'));
+    return Object.entries(json).filter((e): e is [string, string] => typeof e[1] === 'string');
   }
   const form = await request.formData().catch(() => null);
-  const out: Record<string, string> = {};
-  for (const [k, v] of form ?? []) if (typeof v === 'string') out[k] = v;
+  const out: [string, string][] = [];
+  for (const [k, v] of form ?? []) if (typeof v === 'string') out.push([k, v]);
   return out;
 }
 
@@ -76,7 +80,7 @@ async function hasEnquirableUnits(sites: EnquiryClient, developmentId: string): 
 
 export async function enquiryAction(request: Request, sites: EnquiryClient): Promise<Response> {
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
-  const body = await readBody(request);
+  const body = foldEnquiryEntries(await readEntries(request));
   const field = (k: string) => body[k]?.trim() || undefined;
   const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
   const url = new URL(request.url);

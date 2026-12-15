@@ -31,6 +31,7 @@ import Input from './form/Input.astro';
 import Button from './form/Button.astro';
 import Select from './form/Select.astro';
 import { t as tr, lang, localeOfPath, privacyPath, type StringKey } from '@realadvisor/sites-kit-core/i18n';
+import { describeEnquiryControl, type EnquiryField } from '@realadvisor/sites-kit-core/enquiry-fields';
 import { FIXTURE_TURNSTILE_SITE_KEY } from '@realadvisor/sites-sdk';
 import { turnstileSiteKey } from '../lib/ra';
 import { siteMode } from '@realadvisor/sites-kit-core/env';
@@ -61,8 +62,14 @@ interface Props {
   selectedUnit?: string;
   /** Only without listingId / lotId. Default for a development: `buy`. */
   contactReason?: 'buy' | 'sell' | 'valuation' | 'other';
-  /** Prefilled message. */
+  /** Prefilled message. Ignored as a prefill when `fields` is set, except on a message textarea. */
   message?: string;
+  /**
+   * Crawled controls, in order. Headings post as hidden `section` inputs;
+   * email, phone and a message textarea keep those wire names; every other
+   * control posts as `field.<label>`. Omitted: name, email, phone and message.
+   */
+  fields?: EnquiryField[];
   /** Submit label. Default: "Envoyer ma demande" in the site language. */
   submitLabel?: string;
   /** Page locale on a multi-language site (e.g. 'en-CH'). Default: from the URL (`/en/...`). */
@@ -73,7 +80,21 @@ if (Astro.isPrerendered && import.meta.env.PROD) {
   // Preview mode is read per request: the page must render on request.
   throw new Error(`EnquiryForm on ${Astro.url.pathname}: add \`export const prerender = false\` to the page.`);
 }
-const { id = 'enquiry', listingId, agentId, agentName, developmentId, lotId, units, selectedUnit, message, submitLabel, class: cls } = Astro.props;
+const { id = 'enquiry', listingId, agentId, agentName, developmentId, lotId, units, selectedUnit, message, fields, submitLabel, class: cls } = Astro.props;
+const rows = (fields ?? []).map((field, i) => {
+  const fid = `${id}-f${i}`;
+  if (field.kind === 'heading') return { kind: 'heading' as const, fid, label: field.label };
+  const control = describeEnquiryControl(field);
+  return {
+    kind: 'control' as const,
+    fid,
+    label: `${field.label}${field.required ? ' *' : ''}`,
+    required: !!field.required,
+    errId: field.required || control.inputType === 'email' ? `${fid}-err` : undefined,
+    value: control.name === 'message' ? message : undefined,
+    ...control,
+  };
+});
 const contactReason = Astro.props.contactReason ?? (developmentId ? 'buy' : undefined);
 const locale = Astro.props.locale ?? localeOfPath(Astro.url.pathname);
 const t = (key: StringKey, vars: Record<string, string> = {}) => tr(key, vars, lang(locale));
@@ -109,27 +130,81 @@ const siteKey = siteMode() === 'preview' ? null : await turnstileSiteKey();
     <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} data-idempotency />
     <input type="hidden" name="redirect" value={`#${id}`} data-redirect />
     <div class="enquiry-grid">
-      <div>
-        <Input id={f('name')} label={`${t('name')} *`} name="name" required maxlength={100} autocomplete="name" aria-describedby={f('name-err')} />
-        <p class="field-error" id={f('name-err')} hidden></p>
-      </div>
-      <div>
-        <Input id={f('email')} label={`${t('email')} *`} name="email" type="email" required maxlength={200} autocomplete="email" aria-describedby={f('email-err')} />
-        <p class="field-error" id={f('email-err')} hidden></p>
-      </div>
-      <div>
-        <Input id={f('phone')} label={`${t('phone')} ${t('optional')}`} name="phone" type="tel" maxlength={40} autocomplete="tel" />
-      </div>
       {unitSelect && (
         <div class="enquiry-full">
           <Select id={f('lot')} label={`${t('unitOfInterest')} *`} name="lotId" options={units!} value={selectedUnit} placeholder={t('chooseUnit')} required aria-describedby={f('lot-err')} />
           <p class="field-error" id={f('lot-err')} hidden></p>
         </div>
       )}
-      <div class="enquiry-full">
-        <Input id={f('message')} label={`${t('message')} *`} name="message" multiline required maxlength={5000} value={message} aria-describedby={f('message-err')} />
-        <p class="field-error" id={f('message-err')} hidden></p>
-      </div>
+      {fields ? rows.map((row) => row.kind === 'heading' ? (
+        <div class="enquiry-full">
+          <input type="hidden" name="section" value={row.label} />
+          <h2 class="enquiry-heading">{row.label}</h2>
+        </div>
+      ) : (
+        <div class:list={[row.wide && 'enquiry-full']}>
+          {row.choice ? (
+            <fieldset class="enquiry-choices" data-required={row.required ? '' : undefined}>
+              <legend class="field-label">{row.label}</legend>
+              {row.options.map((option, j) => (
+                <label class="enquiry-choice">
+                  <input
+                    type={row.inputType}
+                    name={row.name}
+                    value={option}
+                    id={j === 0 ? row.fid : `${row.fid}-${j}`}
+                    required={row.required && row.inputType === 'radio'}
+                    aria-describedby={j === 0 ? row.errId : undefined}
+                  />
+                  {option}
+                </label>
+              ))}
+            </fieldset>
+          ) : row.inputType === 'select' ? (
+            <Select
+              id={row.fid}
+              label={row.label}
+              name={row.name}
+              options={row.options.map((option) => ({ value: option, label: option }))}
+              placeholder=""
+              required={row.required}
+              aria-describedby={row.errId}
+            />
+          ) : (
+            <Input
+              id={row.fid}
+              label={row.label}
+              name={row.name}
+              type={row.inputType}
+              multiline={row.inputType === 'textarea'}
+              required={row.required || undefined}
+              maxlength={row.maxLength}
+              autocomplete={row.autoComplete}
+              value={row.value}
+              aria-describedby={row.errId}
+            />
+          )}
+          {row.errId && <p class="field-error" id={row.errId} hidden></p>}
+        </div>
+      )) : (
+        <>
+          <div>
+            <Input id={f('name')} label={`${t('name')} *`} name="name" required maxlength={100} autocomplete="name" aria-describedby={f('name-err')} />
+            <p class="field-error" id={f('name-err')} hidden></p>
+          </div>
+          <div>
+            <Input id={f('email')} label={`${t('email')} *`} name="email" type="email" required maxlength={200} autocomplete="email" aria-describedby={f('email-err')} />
+            <p class="field-error" id={f('email-err')} hidden></p>
+          </div>
+          <div>
+            <Input id={f('phone')} label={`${t('phone')} ${t('optional')}`} name="phone" type="tel" maxlength={40} autocomplete="tel" />
+          </div>
+          <div class="enquiry-full">
+            <Input id={f('message')} label={`${t('message')} *`} name="message" multiline required maxlength={5000} value={message} aria-describedby={f('message-err')} />
+            <p class="field-error" id={f('message-err')} hidden></p>
+          </div>
+        </>
+      )}
     </div>
     {siteKey && (
       <div
