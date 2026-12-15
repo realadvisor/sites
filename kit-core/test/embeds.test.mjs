@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALLOWED_HOSTS, csp, securityHeaders } from '../lib/security.mjs';
-import { checkPage, cspMatchesKit, isReviewsWidgetScript, isValuationFrame, offHosts } from '../tools/check-deploy.mjs';
+import { checkPage, cspMatchesKit, isReviewsWidgetScript, isValuationFrame, isYouTubeFrame, offHosts } from '../tools/check-deploy.mjs';
 
 const base = 'https://demo.realadvisor.app';
 const ctx = {
@@ -48,6 +48,22 @@ test('isValuationFrame: the apex or one subdomain across RealAdvisor markets, ht
   assert.equal(isValuationFrame('https://notvaluation.realadvisor.ch/'), false);
 });
 
+test('isYouTubeFrame: nocookie /embed/<11-char id> only', () => {
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/embed/hECNwHUeYWg'), true);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/embed/hECNwHUeYWg?autoplay=1&rel=0'), true);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/embed/hECNwHUeYWg/'), true);
+  assert.equal(isYouTubeFrame('http://www.youtube-nocookie.com/embed/hECNwHUeYWg'), false);
+  assert.equal(isYouTubeFrame('https://www.youtube.com/embed/hECNwHUeYWg'), false);
+  assert.equal(isYouTubeFrame('https://youtube-nocookie.com/embed/hECNwHUeYWg'), false);
+  assert.equal(isYouTubeFrame('https://youtu.be/hECNwHUeYWg'), false);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/watch?v=hECNwHUeYWg'), false);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/embed/videoseries?list=PL'), false);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/embed/short'), false);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com/embed/hECNwHUeYWg/extra'), false);
+  assert.equal(isYouTubeFrame('https://evil.youtube-nocookie.com/embed/hECNwHUeYWg'), false);
+  assert.equal(isYouTubeFrame('https://www.youtube-nocookie.com.evil/embed/hECNwHUeYWg'), false);
+});
+
 test('isReviewsWidgetScript: the bundle path only', () => {
   assert.equal(isReviewsWidgetScript('https://cdn.realadvisor.com/reviews-widget-build/bundle.js'), true);
   assert.equal(isReviewsWidgetScript('https://cdn.realadvisor.com/transactions-widget-build/bundle.js'), false);
@@ -61,8 +77,11 @@ test('checkPage: allows the valuation iframe and refuses every other frame and w
   const sub = problems('<iframe src="https://example.valuation.realadvisor.fr/appraise?language=fr" title="Estimer"></iframe>');
   assert.deepEqual(sub, [], sub.join('\n'));
 
-  const other = problems('<iframe src="https://www.youtube.com/embed/x"></iframe>');
+  const other = problems('<iframe src="https://www.youtube.com/embed/hECNwHUeYWg"></iframe>');
   assert.ok(other.some((p) => p.startsWith('iframe:') && p.includes('no iframes')));
+
+  const yt = problems('<iframe src="https://www.youtube-nocookie.com/embed/hECNwHUeYWg?rel=0" title="Formation"></iframe>');
+  assert.deepEqual(yt, [], yt.join('\n'));
 
   const map = problems('<iframe src="https://maps.google.com/maps?q=1"></iframe>');
   assert.ok(map.some((p) => p.includes('use ListingsMap')));

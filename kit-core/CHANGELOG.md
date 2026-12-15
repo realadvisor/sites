@@ -11,6 +11,18 @@ the versions is enough.
 To upgrade a site, read every entry newer than the site's current version,
 oldest first, and apply each Upgrade step in order.
 
+## 0.5.8
+
+- A site may embed one YouTube video as
+  `<iframe src="https://www.youtube-nocookie.com/embed/<id>" title="…">`
+  where `<id>` is the 11-character video id (a query string is allowed).
+  `www.youtube.com`, `youtu.be`, `/watch` and playlists stay refused.
+  Posters may load from `https://i.ytimg.com`. No YouTube script.
+- Added `https://www.youtube-nocookie.com/embed/` (`frame-src`) and
+  `https://i.ytimg.com` (`img-src`) to `ALLOWED_HOSTS` in
+  `kit-core/lib/security.mjs`. `check:deploy` allows that iframe and
+  refuses every other YouTube URL.
+
 ## 0.5.7
 
 - kit-core: add `@realadvisor/sites-kit-core/enquiry-fields`
