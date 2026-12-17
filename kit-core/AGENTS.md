@@ -368,12 +368,19 @@ minutes for a new site.
   the build config.
 - Inline scripts or `on*=` attributes: browser code is one bundled script
   (your kit's `AGENTS.md`). No iframes, frames, embeds or objects, except
-  the valuation funnel:
+  the valuation funnel and a YouTube privacy-enhanced embed.
+  Valuation:
   `<iframe src="https://valuation.realadvisor.<tld>/?language=fr" title="…">`
   or `https://<name>.valuation.realadvisor.<tld>` (one subdomain label, across
   RealAdvisor markets `.ch`, `.fr`, `.es`, `.it`, `.de`, `.at`, `.pl`, `.pt`,
   `.be`, `.nl`, `.cz`, e.g. `example.valuation.realadvisor.ch`). Set `language`
   to the page's language (`fr`, `de`, `en`, `it`, `es`, …). Give it a `title`.
+  YouTube, one video, 11-character id, query allowed:
+  `<iframe src="https://www.youtube-nocookie.com/embed/<id>" title="…">`.
+  `www.youtube.com`, `youtu.be`, `/watch` and playlists are refused. A poster
+  may use `https://i.ytimg.com/vi/<id>/hqdefault.jpg`. Prefer creating the
+  iframe on click from the bundled script so the player loads only then.
+  No YouTube script.
 - The reviews widget is the one script from another host, and it takes no
   nonce:
   `<script src="https://cdn.realadvisor.com/reviews-widget-build/bundle.js" async defer></script>`
@@ -382,8 +389,9 @@ minutes for a new site.
   page's language. No other script from `cdn.realadvisor.com`.
 - Load anything from hosts outside the kit's `security` list: photos go
   through `RaImage` / `img()` (never an original photo URL in `src`), fonts
-  are self-hosted (`@fontsource/*`), no CDNs. The valuation iframe and the
-  reviews widget script above are the only exceptions. Do not add hosts.
+  are self-hosted (`@fontsource/*`), no CDNs. The valuation iframe, the
+  YouTube nocookie embed, its `i.ytimg.com` poster and the reviews widget
+  script above are the only exceptions. Do not add hosts.
 - Raw HTML from data other than the kit's sanitized way (section 3) and
   JSON-LD through the kit.
 - Copy the kit's data client, `env`, `legal`, the Worker or `EnquiryForm`

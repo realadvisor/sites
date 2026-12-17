@@ -27,8 +27,9 @@
  *   has one (every development enquiry is filed on a unit)
  * - no third-party form services (Formspree, Typeform, HubSpot forms, ...)
  * - no iframes (nor frame, embed, object), except an iframe of
- *   https://valuation.realadvisor.ch or https://<name>.valuation.realadvisor.ch
- *   (isValuationFrame; one label, same as the published frame-src)
+ *   https://valuation.realadvisor.<tld> or https://<name>.valuation.realadvisor.<tld>
+ *   (isValuationFrame; one label, same as the published frame-src), or
+ *   https://www.youtube-nocookie.com/embed/<id> (isYouTubeFrame; 11-character id)
  * - no `set:html` with data unless through sanitizeHtml / safeJsonLd (source scan)
  * - no 200 HTML page with an empty or cut body (a render error mid-stream)
  * - every same-origin script, stylesheet, preload and modulepreload of the
@@ -214,6 +215,24 @@ export function isValuationFrame(src) {
   }
 }
 
+/** Privacy-enhanced YouTube player. www.youtube.com, youtu.be and /watch stay blocked. */
+export const YOUTUBE_EMBED_PREFIX = 'https://www.youtube-nocookie.com/embed/';
+
+const YOUTUBE_ID = /^\/embed\/[A-Za-z0-9_-]{11}\/?$/;
+
+/** https://www.youtube-nocookie.com/embed/<11-char id>, optional query. */
+export function isYouTubeFrame(src) {
+  try {
+    const u = new URL(src);
+    if (u.protocol !== 'https:' || u.port || u.username || u.password) return false;
+    if (u.hostname !== 'www.youtube-nocookie.com') return false;
+    if (/^\/embed\/videoseries\/?$/.test(u.pathname)) return false;
+    return YOUTUBE_ID.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** The reviews widget script, and nothing else on the CDN. */
 export function isReviewsWidgetScript(src) {
   try {
@@ -298,7 +317,7 @@ export function checkPage({ path, headers, html, base, self, allowed }, fail) {
   if (handlers.length) fail('inline-handler', `inline event handler ${[...new Set(handlers)].slice(0, 3).join(', ')}: use addEventListener in a <script>`);
   for (const t of tags.filter((t) => ['iframe', 'frame', 'embed', 'object'].includes(t.name))) {
     const src = t.attrs.get('src') || t.attrs.get('data') || '(no src)';
-    if (t.name === 'iframe' && isValuationFrame(src)) continue;
+    if (t.name === 'iframe' && (isValuationFrame(src) || isYouTubeFrame(src))) continue;
     fail('iframe', /openstreetmap|google\.[a-z.]+\/maps|maps\.google/.test(src) ? `map <${t.name}> (${src.slice(0, 60)}): use ListingsMap, a static tile map or a link to the map` : `<${t.name}> ${src.slice(0, 60)}: no iframes or embeds on the site`);
   }
   for (const f of tags.filter((t) => t.name === 'form')) {
